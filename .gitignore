@@ -1,0 +1,13 @@
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 编辑器/笔记软件的临时文件
+.obsidian/workspace*.json
+.obsidian/cache
+.vscode/*.log
+
+# 临时文件
+*.tmp
+~$*
