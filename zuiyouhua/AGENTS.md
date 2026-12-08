@@ -103,7 +103,7 @@ $$
 GitHub 在服务端会对公式里的 ASCII 标点做 Markdown 反斜杠还原，还会过滤部分宏。
 下面这些写法在 LaTeX、Typora、VS Code 里都正常，在 GitHub 上一定坏。
 
-**规则 10**：集合括号写成 `\lbrace` / `\rbrace`，**后面必须跟一个空格**。
+**规则 10**：集合括号写成 `\lbrace` / `\rbrace`；**只有后面紧跟字母时才补一个空格**（如 `\lbrace x`）。后接 `\`、`$`、标点或空格时都不要加——`\rbrace $` 会让 `$` 前多一个空格，整条公式直接不渲染。
 
 ```markdown
 反例：$\left\{x:Ax=0\right\}$      → \left\{ 变成 \left{，报 Missing or unrecognized delimiter
@@ -147,7 +147,7 @@ GitHub 在服务端会对公式里的 ASCII 标点做 Markdown 反斜杠还原�
 3. 是否有行内公式包含 `\begin{}`？
 4. 是否存在 `}_{`、`\|_` 这类下划线？
 5. 是否还有 `\{` `\}` `\,` `\!` `\operatorname` `\tag`？
-6. `\lbrace` / `\rbrace` / `\thinspace` 后面是否跟了空格？
+6. `\lbrace` / `\rbrace` / `\thinspace` 后面：跟字母时**必须有**空格，`$` 前**必须没有**空格？
 7. `github_math_check.py` 是否全部通过？
 
 七条全过，再推 GitHub。
