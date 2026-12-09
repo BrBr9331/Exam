@@ -1,17 +1,34 @@
-# 写作规范（AI 生成 Markdown 务必遵守）
+# 仓库写作规范（AI 生成 Markdown 务必遵守）
 
-这些文件会直接推到 GitHub 阅读。GitHub 用的是服务端解析器 + 浏览器端 MathJax，
+本仓库的 Markdown 都直接推到 GitHub 阅读。GitHub 用的是服务端解析器 + 浏览器端 MathJax，
 比 Typora、VS Code 预览、Obsidian **严格得多**：本地渲染正常不代表 GitHub 正常。
 
-交付前必须自检：
+## 目录地图
+
+| 目录 | 内容 | 专属规范 |
+| :--- | :--- | :--- |
+| `exam/` | 矩阵论复习讲义，按章组织 | `exam/README.md` 第八节 |
+| `zuiyouhua/` | 最优化复习讲义，按章组织 | 同 `exam/`，章节结构一致 |
+| `notes/` | 论文阅读笔记，一篇一个文件 | `notes/readme.md` §5（各节写法）、§6（字段与记号约定） |
+| `_tools/` | 校验脚本，不参与发布 | — |
+
+本文件只写**所有目录通用**的硬约束。各项目的结构、模板、字段规则看上面第三列。
+
+## 交付前自检
+
+在仓库根执行：
 
 ```bash
-python C:/Users/Br/WorkBuddy/2026-11-25-20-25-36/github_math_check.py "D:/Research/zuiyouhua/*.md"
+python _tools/github_math_check.py "exam/*.md"
+python _tools/github_math_check.py "notes/*.md"
+python _tools/github_math_check.py "zuiyouhua/*.md"
 ```
 
 - 默认模式：列出所有会被 GitHub 吞掉的写法（不联网）
-- `--fix`：自动补空行/空格（原文件备份为 `.bak`）
+- `--fix`：自动补空行、空格，替换危险命令（原文件备份为 `.bak`）
 - `--verify`：调 GitHub 官方 Markdown 接口，逐条给出真实渲染结果（需联网）
+
+`_tools/to_cr.py <目录>` 是批量把矩阵换行 `\\` 改成 `\cr` 的一次性脚本，只在迁移旧文档时用。
 
 ---
 
@@ -47,11 +64,11 @@ $$
 
 ## 二、行内公式：`$` 的边界
 
-**规则 3**：`$` 左边必须是空格或行首；闭符右边不要紧跟英文字母/数字。
+**规则 3**：`$` 左边必须是空格或行首；闭符右边不要紧跟英文字母/数字；`$` 与内容之间不能有空格。
 
 ```markdown
-反例：阵列响应$\mathbf b$、信道        时间复杂度:$O(n)$        $O(n)$A
-正例：阵列响应 $\mathbf b$ 、信道      时间复杂度： $O(n)$      $O(n)$ A
+反例：阵列响应$\mathbf b$、信道        时间复杂度:$O(n)$        $O(n)$A        $x $
+正例：阵列响应 $\mathbf b$ 、信道      时间复杂度： $O(n)$      $O(n)$ A      $x$
 ```
 
 **规则 3 的例外**：公式被**加粗**包住时，`$` 直接贴 `**`，中间不能加空格。
@@ -124,6 +141,17 @@ GitHub 在服务端会对公式里的 ASCII 标点做 Markdown 反斜杠还原�
 **规则 14**：`\hbox{...}` / `{\rm ...}` 换成 `\text{...}` / `{\mathrm{...}}`（plain TeX 宏被过滤）。
 星号上标用 `^{\ast}`，不用 `^*`。
 
+**规则 15**：矩阵、`cases`、`aligned` 的换行用 `\cr`，**不要写 `\\`**。
+
+GitHub 会把 `\\` 还原成单个 `\`，矩阵因此被压成一行，而且 `\\[2pt]` 的间距会变成可见的 `[2pt]` 字面量。
+
+```markdown
+反例：\begin{pmatrix}1&1\\0&1\end{pmatrix}      → 变成 1×4 的一行
+正解：\begin{pmatrix}1&1\cr 0&1\end{pmatrix}
+```
+
+`\cr` 在 KaTeX（VS Code 预览）和 MathJax（GitHub）里都是合法换行，两边一致。
+
 ---
 
 ## 六、已知不支持的写法
@@ -133,21 +161,23 @@ GitHub 在服务端会对公式里的 ASCII 标点做 Markdown 反斜杠还原�
 | 列表项 / `<details>` 里的 `$$` 块 | 不渲染 |
 | 行内 `$...$` 中出现 `\begin{...}` | 不渲染 |
 | `$$ ... $$` 与正文挤在同一段 | 显示原文 |
+| `$` 与内容之间留空格（`$ x$`） | 不渲染 |
 | 代码块里的公式 | 永远不渲染 |
 | `\tag{}` | 公式被压成一列 |
 | `\{` `\}` `\,` `\!` | 反斜杠被还原，符号丢失 |
 | `\operatorname` `\hbox` `{\rm }` | 宏被过滤，报红字 |
+| 矩阵里的 `\\` | 还原成 `\`，压成一行 |
 
 ---
 
 ## 七、自检清单
 
 1. 每个 `$$` 前后是否有空行？
-2. 是否有行内公式紧贴汉字/字母/标点？
+2. 是否有行内公式紧贴汉字/字母/标点？`$` 与内容之间有没有多余空格？
 3. 是否有行内公式包含 `\begin{}`？
 4. 是否存在 `}_{`、`\|_` 这类下划线？
-5. 是否还有 `\{` `\}` `\,` `\!` `\operatorname` `\tag`？
+5. 是否还有 `\{` `\}` `\,` `\!` `\operatorname` `\tag` `\\`？
 6. `\lbrace` / `\rbrace` / `\thinspace` 后面：跟字母时**必须有**空格，`$` 前**必须没有**空格？
-7. `github_math_check.py` 是否全部通过？
+7. `python _tools/github_math_check.py "<目录>/*.md"` 是否全部通过？
 
 七条全过，再推 GitHub。
