@@ -533,6 +533,37 @@ def scan_para_emphasis(lines):
     return hits
 
 
+
+BLOCK_TAG = re.compile(r"^\s*<(p|img|div|figure|table)\b", re.I)
+
+
+def scan_block_html(lines):
+    """块级 HTML（<p>/<img>/<div>）前后要留空行，否则会跟正文粘成一段。"""
+    out = []
+    i, n, fence = 0, len(lines), None
+    while i < n:
+        line = lines[i]
+        m = FENCE_RE.match(line)
+        if fence is None and m:
+            fence = m.group(1)
+            i += 1
+            continue
+        if fence is not None:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+                fence = None
+            i += 1
+            continue
+        if BLOCK_TAG.match(line):
+            prev = lines[i - 1].strip() if i > 0 else ""
+            nxt = lines[i + 1].strip() if i + 1 < n else ""
+            prev_html = prev.startswith("<")
+            next_html = nxt.startswith("<")
+            if (prev and not prev_html) or (nxt and not next_html):
+                out.append(i)
+        i += 1
+    return out
+
+
 def scan_tex(lines):
     """GitHub 会对数学内容做 ASCII 反斜杠还原，并过滤部分宏。
 
@@ -783,12 +814,13 @@ def process(path, do_fix, do_verify, token, ignores=()):
     tex = scan_tex(lines)
     inner = scan_inner_space(lines)
     para_em = scan_para_emphasis(lines)
+    html_blk = scan_block_html(lines)
 
     print("\n%s" % path)
     if unclosed:
         print("  [警告] 第 %s 行的 <details> 没有闭合，它后面的内容都会被折叠进去"
               % "、".join(str(x + 1) for x in unclosed))
-    if not found and not dd and not db and not tex and not inner and not para_em and not unclosed:
+    if not found and not dd and not db and not tex and not inner and not para_em and not html_blk and not unclosed:
         print("  [OK] 没发现风险写法")
         return 0
 
@@ -820,6 +852,10 @@ def process(path, do_fix, do_verify, token, ignores=()):
         fixed = fix_line(line, fix_positions(issues, em))
         if fixed != line:
             print("      建议  %s" % fixed.strip())
+
+    for ln in html_blk:
+        print("  %s:%d" % (path, ln + 1))
+        print("      问题  块级 HTML（<p>/<img>/<div>）前后要留空行，否则会和正文粘连")
 
     for ln, col in para_em:
         print("  %s:%d" % (path, ln + 1))
@@ -858,6 +894,12 @@ def process(path, do_fix, do_verify, token, ignores=()):
             c = it["content"]
             if len(c) == 1 and c[0].strip():
                 new_lines[it["start"]:it["end"] + 1] = ["$\\displaystyle %s$" % c[0].strip()]
+        if html_blk:
+            for ln in sorted(html_blk, reverse=True):
+                if ln + 1 < len(new_lines) and new_lines[ln + 1].strip():
+                    new_lines.insert(ln + 1, "")
+                if ln > 0 and new_lines[ln - 1].strip():
+                    new_lines.insert(ln, "")
         if para_em:
             for ln, col in sorted(para_em, reverse=True):
                 new_lines[ln] = new_lines[ln][:col] + " " + new_lines[ln][col:]
