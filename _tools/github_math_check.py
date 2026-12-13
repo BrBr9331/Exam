@@ -440,6 +440,99 @@ def strip_inner_space(text):
     return "\n".join(out)
 
 
+
+def _flanking(text, i):
+    prev = text[i - 1] if i > 0 else ""
+    nxt = text[i + 1] if i + 1 < len(text) else ""
+    pw = prev == "" or prev.isspace()
+    nw = nxt == "" or nxt.isspace()
+    pp = (not pw) and (not prev.isalnum())
+    np_ = (not nw) and (not nxt.isalnum())
+    left = (not nw) and ((not np_) or pw or pp)
+    right = (not pw) and ((not pp) or nw or np_)
+    return (left and ((not right) or pp)), (right and ((not left) or np_))
+
+
+def scan_para_emphasis(lines):
+    """强调符可以跨行配对：同一段里的 _ 会把后面另一处 _ 当闭合，整段公式变原文。
+
+    $$ 块内部不参与（块级公式不会被强调解析），只看行内公式。
+    """
+    hits = []
+    i, n, fence, in_block = 0, len(lines), None, False
+    while i < n:
+        line = lines[i]
+        if line.strip() == "$$":
+            in_block = not in_block
+            i += 1
+            continue
+        if in_block:
+            i += 1
+            continue
+        m = FENCE_RE.match(line)
+        if fence is None and m:
+            fence = m.group(1)
+            i += 1
+            continue
+        if fence is not None:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+                fence = None
+            i += 1
+            continue
+        if not line.strip() or lines[i].lstrip().startswith("|"):
+            i += 1
+            continue
+        start = i
+        buf = []
+        while (i < n and lines[i].strip() and lines[i].strip() != "$$"
+               and not FENCE_RE.match(lines[i]) and not lines[i].lstrip().startswith("|")):
+            buf.append(lines[i])
+            i += 1
+        text = "\n".join(buf)
+        if "$" not in text:
+            continue
+        skip = []
+        for l in buf:
+            skip.extend(inline_mask(l))
+            skip.append(False)
+        spans, k, m2 = [], 0, len(text)
+        while k < m2:
+            if text[k] == "$" and not skip[k] and not (k + 1 < m2 and text[k + 1] == "$"):
+                j = k + 1
+                while j < m2:
+                    if text[j] == "\\":
+                        j += 2
+                        continue
+                    if text[j] == "$" and not skip[j]:
+                        break
+                    j += 1
+                if j < m2:
+                    spans.append((k, j))
+                    k = j + 1
+                    continue
+            k += 1
+        opens, closes = [], []
+        for a, b in spans:
+            for q in range(a + 1, b):
+                if text[q] != "_" or skip[q]:
+                    continue
+                o, c = _flanking(text, q)
+                if o:
+                    opens.append(q)
+                if c and not o:
+                    closes.append(q)
+        for c in closes:
+            if any(o < c for o in opens):
+                off, ln = c, start
+                for idx, l in enumerate(buf):
+                    if off <= len(l):
+                        ln = start + idx
+                        break
+                    off -= len(l) + 1
+                hits.append((ln, off))
+    return hits
+
+
 def scan_tex(lines):
     """GitHub 会对数学内容做 ASCII 反斜杠还原，并过滤部分宏。
 
@@ -689,12 +782,13 @@ def process(path, do_fix, do_verify, token, ignores=()):
     db = scan_display_blocks(lines)
     tex = scan_tex(lines)
     inner = scan_inner_space(lines)
+    para_em = scan_para_emphasis(lines)
 
     print("\n%s" % path)
     if unclosed:
         print("  [警告] 第 %s 行的 <details> 没有闭合，它后面的内容都会被折叠进去"
               % "、".join(str(x + 1) for x in unclosed))
-    if not found and not dd and not db and not tex and not inner and not unclosed:
+    if not found and not dd and not db and not tex and not inner and not para_em and not unclosed:
         print("  [OK] 没发现风险写法")
         return 0
 
@@ -726,6 +820,10 @@ def process(path, do_fix, do_verify, token, ignores=()):
         fixed = fix_line(line, fix_positions(issues, em))
         if fixed != line:
             print("      建议  %s" % fixed.strip())
+
+    for ln, col in para_em:
+        print("  %s:%d" % (path, ln + 1))
+        print("      问题  同段内的 _ 会跨行配对成强调符，整条公式变原文（第 %d 列）" % (col + 1))
 
     for it in inner:
         print("  %s:%d" % (path, it["line"]))
@@ -760,6 +858,10 @@ def process(path, do_fix, do_verify, token, ignores=()):
             c = it["content"]
             if len(c) == 1 and c[0].strip():
                 new_lines[it["start"]:it["end"] + 1] = ["$\\displaystyle %s$" % c[0].strip()]
+        if para_em:
+            for ln, col in sorted(para_em, reverse=True):
+                new_lines[ln] = new_lines[ln][:col] + " " + new_lines[ln][col:]
+            para_em = []
         if inner:
             new_lines = strip_inner_space("\n".join(new_lines)).split("\n")
         if tex:
