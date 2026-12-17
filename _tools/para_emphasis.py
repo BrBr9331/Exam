@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """段落级强调符配对：跨行的 _ 配对（如 _ _ 填空 + \\sum_{ ）会让整段公式变原文。
 
-用法：python _tools/para_emphasis.py exam zuiyouhua [--apply]
+用法：python _tools/para_emphasis.py juzhenlun zuiyouhua [--apply]
 """
 import glob
 import re
