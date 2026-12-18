@@ -251,6 +251,6 @@ $$
 
 本目录全部为 Markdown，直接推 GitHub 阅读。GitHub 的解析器比本地预览严格，
 公式写法有硬约束（`$$` 必须独立成块、`$` 两侧留空格、行内不能用 `\begin{}` 等）。
-生成或修改任何一章之前，先读仓库根的 [`AGENTS.md`](../AGENTS.md)，改完在仓库根执行
+生成或修改任何一章之前，先读仓库根的 [`AGENTS.md`](../AGENTS.md)（通用渲染与写作规则）和本目录的 [`AGENTS.md`](./AGENTS.md)（矩阵论讲义的内容规范），改完在仓库根执行
 `python _tools/github_math_check.py "juzhenlun/*.md"` 自检。
 
