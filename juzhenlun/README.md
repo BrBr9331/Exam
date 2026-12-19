@@ -95,7 +95,7 @@
 
 按 **第 3 章 → 第 4 章 → 第 5 章** 顺序：
 
-1. 第 3 章：背 $\|A\| _1,\|A\| _\infty,\|A\| _2,\|A\| _F$ 公式，记 $\rho(A)\lt 1$ 判据；
+1. 第 3 章：背 $\lVert A\rVert_1,\lVert A\rVert_\infty,\lVert A\rVert_2,\lVert A\rVert_F$ 公式，记 $\rho(A)\lt 1$ 判据；
 2. 第 4 章：记 $e^{At}$ 的三种算法与常数变易公式；
 3. 第 5 章：把 Gerschgorin 答题模板背到能默写。
 
@@ -115,9 +115,9 @@
 1. **先扫全卷**：把“满秩分解 + 广义逆”“Gerschgorin”“Jordan”这三道最有把握的题标记出来，优先做。
 2. **填空不恋战**：不会的先跳过，最后用特殊值/量纲/范数不等式猜。
 3. **计算题写清步骤**：即使结果算错，公式、行列式因子、圆盘、分解形式都有步骤分。
-4. **证明题先写“要证什么”**：直和题写“交集为零 + 维数和为 $n$”；范数题写“要证 $\|Ax\|\le\|A\|\|x\|$”。
+4. **证明题先写“要证什么”**：直和题写“交集为零 + 维数和为 $n$”；范数题写“要证 $\lVert Ax\rVert\le\lVert A\rVert\lVert x\rVert$”。
 5. **论述题分点作答**：定义、几何意义、不变量、完全不变量、可对角化判据、应用、与其他等价关系比较——每点都是分。
-6. **留时间检查**：用 $\|A\|_2\le\|A\|_F$、 $QR=A$、 $A=FG$、 $A=U\Sigma V^H$ 回代验算。
+6. **留时间检查**：用 $\lVert A\rVert_2\le\lVert A\rVert_F$、 $QR=A$、 $A=FG$、 $A=U\Sigma V^H$ 回代验算。
 
 ---
 
@@ -158,13 +158,13 @@ $$
 ### 第 3 章
 
 $$
-\|A\|_1=\max_j\sum_i|a_{ij}|,\qquad
-\|A\|_\infty=\max_i\sum_j|a_{ij}|,\qquad
-\|A\|_2=\sigma_{\max}(A).
+\lVert A\rVert_1=\max_j\sum_i|a_{ij}|,\qquad
+\lVert A\rVert_\infty=\max_i\sum_j|a_{ij}|,\qquad
+\lVert A\rVert_2=\sigma_{\max}(A).
 $$
 
 $$
-\rho(A)\le\|A\|,\qquad
+\rho(A)\le\lVert A\rVert,\qquad
 \sum_{k=0}^\infty A^k=(I-A)^{-1}\ (\rho(A)\lt 1).
 $$
 

@@ -568,6 +568,124 @@ def scan_block_html(lines):
 NUM_ITEM = re.compile(r"^(\d+)\.\s")
 
 
+
+def conv_norm_math(s):
+    s = s.replace("\\left\\|", "\\left\\lVert").replace("\\right\\|", "\\right\\rVert")
+    parts = s.split("\\|")
+    if len(parts) % 2 == 0:
+        return s  # 奇数个，不猜
+    out = parts[0]
+    for k in range(1, len(parts)):
+        out += ("\\lVert" if k % 2 == 1 else "\\rVert") + parts[k]
+    out = re.sub(r"(\\(?:lVert|rVert))(?=[A-Za-z])", r"\1 ", out)
+    out = re.sub(r"(\\(?:lVert|rVert))\s+_", r"\1_", out)
+    return out
+
+
+def _conv_norm_line(line):
+    buf, i, n = [], 0, len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "\\" and i + 1 < n:
+            buf.append(line[i : i + 2])
+            i += 2
+            continue
+        if ch == "`":
+            k = line.find("`", i + 1)
+            if k != -1:
+                buf.append(line[i : k + 1])
+                i = k + 1
+                continue
+        if ch == "$":
+            k = i + 1
+            while k < n:
+                if line[k] == "\\":
+                    k += 2
+                    continue
+                if line[k] == "$":
+                    break
+                k += 1
+            if k < n:
+                buf.append("$" + conv_norm_math(line[i + 1 : k]) + "$")
+                i = k + 1
+                continue
+        buf.append(ch)
+        i += 1
+    return "".join(buf)
+
+
+def scan_norm_bars(lines):
+    """公式里的 `\\|A\\|` 会被 GitHub 还原成 `|A|`（单竖线），本地预览仍是双竖线。
+
+    范数统一改成 `\\lVert A\\rVert`；只查数学区，代码与行内代码跳过。
+    """
+    out = []
+    fence = None
+    in_block = False
+    for i, line in enumerate(lines):
+        m0 = FENCE_RE.match(line)
+        if fence is None and m0:
+            fence = m0.group(1)
+            continue
+        if fence is not None:
+            if m0 and m0.group(1)[0] == fence[0] and len(m0.group(1)) >= len(fence):
+                fence = None
+            continue
+        if line.strip() == "$$":
+            in_block = not in_block
+            continue
+        if in_block:
+            if "\\|" in line:
+                out.append(i + 1)
+            continue
+        mask = inline_mask(line)
+        for mm in re.finditer(r"(?<!\\)\$([^$\n]+)\$", line):
+            if mm.start() < len(mask) and mask[mm.start()]:
+                continue
+            if "\\|" in mm.group(1):
+                out.append(i + 1)
+                break
+    return out
+
+
+def fix_norm_bars(text):
+    lines = text.split("\n")
+    out, i, fence = [], 0, None
+    while i < len(lines):
+        l = lines[i]
+        m = FENCE_RE.match(l)
+        if fence is None and m:
+            fence = m.group(1)
+            out.append(l)
+            i += 1
+            continue
+        if fence is not None:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+                fence = None
+            out.append(l)
+            i += 1
+            continue
+        if l.strip() == "$$":
+            j = i + 1
+            buf = []
+            while j < len(lines) and lines[j].strip() != "$$":
+                buf.append(lines[j])
+                j += 1
+            if j < len(lines) and "\\|" in "\n".join(buf):
+                body = conv_norm_math("\n".join(buf))
+                out.append(l)
+                out.extend(body.split("\n"))
+                out.append(lines[j])
+                i = j + 1
+                continue
+            out.extend(lines[i : j + 1])
+            i = j + 1
+            continue
+        out.append(_conv_norm_line(l))
+        i += 1
+    return "\n".join(out)
+
+
 def scan_numbered_break(lines):
     """编号 >= 2 的列表项不能紧贴上一段：CommonMark 只允许以 1. 开头的列表中断段落。
 
@@ -857,12 +975,13 @@ def process(path, do_fix, do_verify, token, ignores=()):
     para_em = scan_para_emphasis(lines)
     html_blk = scan_block_html(lines)
     num_break = scan_numbered_break(lines)
+    norms = scan_norm_bars(lines)
 
     print("\n%s" % path)
     if unclosed:
         print("  [警告] 第 %s 行的 <details> 没有闭合，它后面的内容都会被折叠进去"
               % "、".join(str(x + 1) for x in unclosed))
-    if not found and not dd and not db and not tex and not inner and not para_em and not html_blk and not num_break and not unclosed:
+    if not found and not dd and not db and not tex and not inner and not para_em and not html_blk and not num_break and not norms and not unclosed:
         print("  [OK] 没发现风险写法")
         return 0
 
@@ -902,6 +1021,10 @@ def process(path, do_fix, do_verify, token, ignores=()):
     for ln in num_break:
         print("  %s:%d" % (path, ln + 1))
         print("      问题  编号 %s. 紧贴上一段，会被并进同一段（前面补一个空行）" % NUM_ITEM.match(lines[ln]).group(1))
+
+    for ln in norms:
+        print("  %s:%d" % (path, ln))
+        print("      问题  公式里用了 \\|，GitHub 会还原成单竖线 |，改用 \\lVert ... \\rVert")
 
     for ln, col in para_em:
         print("  %s:%d" % (path, ln + 1))
@@ -957,6 +1080,8 @@ def process(path, do_fix, do_verify, token, ignores=()):
             new_lines = strip_inner_space("\n".join(new_lines)).split("\n")
         if tex:
             new_lines = fix_forbidden("\n".join(new_lines)).split("\n")
+        if norms:
+            new_lines = fix_norm_bars("\n".join(new_lines)).split("\n")
         if db:
             new_lines, _ = space_out_blocks(new_lines)
         new_text = "\n".join(new_lines)
