@@ -564,6 +564,47 @@ def scan_block_html(lines):
     return out
 
 
+
+NUM_ITEM = re.compile(r"^(\d+)\.\s")
+
+
+def scan_numbered_break(lines):
+    """编号 >= 2 的列表项不能紧贴上一段：CommonMark 只允许以 1. 开头的列表中断段落。
+
+    典型：练习题第 2 题里插了 $$ 块，公式后的续句成了新段落，紧跟的 "3. ..." 被并进这一段，
+    3/4/5 挤成一行。在它前面补一个空行，3. 会重新起一个有序列表（显示编号不变）。
+    """
+    out = []
+    fence = None
+    in_block = False
+    for i, line in enumerate(lines):
+        m0 = FENCE_RE.match(line)
+        if fence is None and m0:
+            fence = m0.group(1)
+            continue
+        if fence is not None:
+            if m0 and m0.group(1)[0] == fence[0] and len(m0.group(1)) >= len(fence):
+                fence = None
+            continue
+        if line.strip() == "$$":
+            in_block = not in_block
+            continue
+        if in_block:
+            continue
+        m = NUM_ITEM.match(line)
+        if not m or int(m.group(1)) < 2 or i == 0:
+            continue
+        prev = lines[i - 1]
+        if not prev.strip() or NUM_ITEM.match(prev):
+            continue
+        if prev[:1] in (" ", "\t"):          # 缩进续行（如子选项）不算
+            continue
+        if prev.lstrip().startswith((">", "|")):
+            continue
+        out.append(i)
+    return out
+
+
 def scan_tex(lines):
     """GitHub 会对数学内容做 ASCII 反斜杠还原，并过滤部分宏。
 
@@ -815,12 +856,13 @@ def process(path, do_fix, do_verify, token, ignores=()):
     inner = scan_inner_space(lines)
     para_em = scan_para_emphasis(lines)
     html_blk = scan_block_html(lines)
+    num_break = scan_numbered_break(lines)
 
     print("\n%s" % path)
     if unclosed:
         print("  [警告] 第 %s 行的 <details> 没有闭合，它后面的内容都会被折叠进去"
               % "、".join(str(x + 1) for x in unclosed))
-    if not found and not dd and not db and not tex and not inner and not para_em and not html_blk and not unclosed:
+    if not found and not dd and not db and not tex and not inner and not para_em and not html_blk and not num_break and not unclosed:
         print("  [OK] 没发现风险写法")
         return 0
 
@@ -856,6 +898,10 @@ def process(path, do_fix, do_verify, token, ignores=()):
     for ln in html_blk:
         print("  %s:%d" % (path, ln + 1))
         print("      问题  块级 HTML（<p>/<img>/<div>）前后要留空行，否则会和正文粘连")
+
+    for ln in num_break:
+        print("  %s:%d" % (path, ln + 1))
+        print("      问题  编号 %s. 紧贴上一段，会被并进同一段（前面补一个空行）" % NUM_ITEM.match(lines[ln]).group(1))
 
     for ln, col in para_em:
         print("  %s:%d" % (path, ln + 1))
@@ -900,6 +946,9 @@ def process(path, do_fix, do_verify, token, ignores=()):
                     new_lines.insert(ln + 1, "")
                 if ln > 0 and new_lines[ln - 1].strip():
                     new_lines.insert(ln, "")
+        if num_break:
+            for ln in sorted(num_break, reverse=True):
+                new_lines.insert(ln, "")
         if para_em:
             for ln, col in sorted(para_em, reverse=True):
                 new_lines[ln] = new_lines[ln][:col] + " " + new_lines[ln][col:]
