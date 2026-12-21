@@ -17,6 +17,11 @@
 | $h_j(x)=0$ | 等式约束 |
 | $L(x,\lambda,\mu)$ | 拉格朗日函数 |
 | $Q$ | 正定二次函数的 Hesse 矩阵 |
+| $\langle x,y\rangle$ | 欧氏内积， $\langle x,y\rangle=x^Ty$，结果是一个数 |
+| $\langle x,y\rangle_Q$ | $Q$ 内积， $\langle x,y\rangle_Q=x^TQy$（ $Q$ 对称正定） |
+| $\lVert x\rVert$ | 欧氏范数， $\lVert x\rVert^2=\langle x,x\rangle$ |
+| $\lVert x\rVert_Q$ | $Q$ 范数， $\lVert x\rVert_Q^2=\langle x,x\rangle_Q$ |
+| $\arg\min$ | 使目标函数取到最小的自变量，不是最小值 |
 
 ---
 
