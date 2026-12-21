@@ -3,16 +3,7 @@
 本仓库的 Markdown 都直接推到 GitHub 阅读。GitHub 用的是服务端解析器 + 浏览器端 MathJax，
 比 Typora、VS Code 预览、Obsidian **严格得多**：本地渲染正常不代表 GitHub 正常。
 
-## 目录地图
-
-| 目录 | 内容 | 专属规范 |
-| :--- | :--- | :--- |
-| `juzhenlun/` | 矩阵论复习讲义，按章组织 | `juzhenlun/AGENTS.md`（内容规范）+ `juzhenlun/README.md` 第八节 |
-| `zuiyouhua/` | 最优化复习讲义，按章组织 | `zuiyouhua/AGENTS.md`（内容规范）+ `zuiyouhua/README.md` 第七节 |
-| `notes/` | 论文阅读笔记，一篇一个文件 | `notes/readme.md` §5（各节写法）、§6（字段与记号约定） |
-| `_tools/` | 校验脚本，不参与发布 | — |
-
-本文件只写**GitHub 渲染/格式**的硬约束。**动手前先读目标目录自己的规范**：写 `juzhenlun/` 或 `zuiyouhua/` 下的文件，先读该目录的 `AGENTS.md`；写 `notes/`，先读 `notes/readme.md` 的 §5、§6。内容规范（练习、证明题、注记、术语）不在本文件。
+本文件只写**GitHub 渲染/格式**的硬约束。**动手前先读目标目录自己的规范**：写 `juzhenlun/` 或 `zuiyouhua/` 下的文件，先读该目录的 `AGENTS.md`（内容规范）和 `README.md` 的“写作与渲染”一节。内容规范（练习、证明题、注记、术语）不在本文件。
 
 ## 交付前自检
 
@@ -20,7 +11,6 @@
 
 ```bash
 python _tools/github_math_check.py "juzhenlun/*.md"
-python _tools/github_math_check.py "notes/*.md"
 python _tools/github_math_check.py "zuiyouhua/*.md"
 ```
 
@@ -224,14 +214,14 @@ GitHub 会把 `\\` 还原成单个 `\`，矩阵因此被压成一行，而且 `\
 Markdown 的 `![]()` 控制不了尺寸，正文里的图**一律用 HTML 并默认居中**：
 
 ```html
-<p align="center"><img src="assets/Liu2026Blind/fig1.png" width="480" alt="信道模型示意"></p>
+<p align="center"><img src="assets/fig1.png" width="480" alt="信道模型示意"></p>
 ```
 
 **图规则 1**：只给 `width`，不给 `height`（高度等比，同时给宽高会拉伸变形）；宽度写**纯数字**，`width="480"` 而不是 `width="480px"`。
 
 **图规则 2**：宽度用 **px 不用 %**。百分比按容器算，VS Code 预览的面板比 GitHub 正文窄，同一张图两边大小不一致；px 在哪儿都一样。
 
-**图规则 3**：路径**相对当前 md 文件**，图片存在仓库里。笔记沿用 `assets/<citekey>/`，讲义放本章目录或 `assets/<章>/`。绝对路径（`C://...`）在 GitHub 上必是破图。
+**图规则 3**：路径**相对当前 md 文件**，图片存在仓库里，放本章目录或 `assets/<章>/`。绝对路径（`C://...`）在 GitHub 上必是破图。
 
 **图规则 4**：**一律写 `alt`**。图挂了 GitHub 显示 alt 文字，读屏也靠它。
 
