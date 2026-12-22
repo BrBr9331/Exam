@@ -10,7 +10,7 @@
 |---|---|
 | $\mathbb R,\mathbb C$ | 实数域、复数域 |
 | $A^T,A^H$ | 转置、共轭转置 |
-| $R(A),N(A)$ | 列空间（值域/像，range）、零空间（核，null space） |
+| $R(A),N(A)$ | 列空间（值域/像，range）、零空间（核，null space）： $R(A)=\lbrace Ax\rbrace$ 为全体像， $N(A)=\lbrace x:Ax=0\rbrace$ 为 $Ax=0$ 的解集 |
 | $R(A^H),N(A^H)$ | 行空间（row space）、左零空间（left null space） |
 | $\mathrm{rank}(A)$ | 秩（rank） |
 | $\rho(A)$ | 谱半径（特征值模的最大值） |
@@ -25,6 +25,7 @@
 | 记号 | 含义 |
 |---|---|
 | $\dim V$ | 线性空间的维数（dimension）：一组基中向量的个数 |
+| $B^k$ | 矩阵幂： $k$ 个 $B$ 相乘，约定 $B^0=I$ |
 | $\mathrm{diag}(d_1,\dots,d_n)$ | 对角矩阵（diagonal matrix）：以 $d_1,\dots,d_n$ 为对角元 |
 | $\mathrm{diag}(A_1,\dots,A_s)$ | 分块对角矩阵：以 $A_1,\dots,A_s$ 为对角块 |
 | $\mathrm{tr}(A)$ | 迹（trace）：主对角线元素之和 |
@@ -43,6 +44,8 @@
 | $\mid$ | 多项式整除 |
 | $E_{ij}$ | 矩阵单位（第 $i$ 行第 $j$ 列为 1，其余为 0） |
 | $e_i$ | 第 $i$ 个标准单位向量 |
+
+> 对 $n$ 阶矩阵 $B$： $N(B)$ 的维数等于 $Bx=0$ 的基础解系所含向量个数，故 $\dim N(B)=n-\mathrm{rank}(B)$；而 $\dim R(B)=\mathrm{rank}(B)$。
 
 ---
 
