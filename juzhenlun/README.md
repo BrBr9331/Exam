@@ -12,13 +12,37 @@
 | $A^T,A^H$ | 转置、共轭转置 |
 | $R(A),N(A)$ | 列空间（值域/像，range）、零空间（核，null space） |
 | $R(A^H),N(A^H)$ | 行空间（row space）、左零空间（left null space） |
-| $\mathrm{rank}(A)$ | 秩 |
+| $\mathrm{rank}(A)$ | 秩（rank） |
 | $\rho(A)$ | 谱半径（特征值模的最大值） |
 | $\sigma_i$ | 奇异值 |
 | $A^+$ | Moore–Penrose 加号逆 |
 | $J_m(\lambda)$ | 以 $\lambda$ 为对角元的 $m$ 阶 Jordan 块 |
 
 > 记号： $R$ = range（值域），不是 row；行空间写作 $R(A^T)$ 或 $R(A^H)$。
+
+**常用运算记号**：
+
+| 记号 | 含义 |
+|---|---|
+| $\dim V$ | 线性空间的维数（dimension）：一组基中向量的个数 |
+| $\mathrm{diag}(d_1,\dots,d_n)$ | 对角矩阵（diagonal matrix）：以 $d_1,\dots,d_n$ 为对角元 |
+| $\mathrm{diag}(A_1,\dots,A_s)$ | 分块对角矩阵：以 $A_1,\dots,A_s$ 为对角块 |
+| $\mathrm{tr}(A)$ | 迹（trace）：主对角线元素之和 |
+| $\det(A)$ | 行列式（determinant） |
+| $\mathrm{span}\lbrace \alpha_1,\dots,\alpha_s\rbrace$ | 张成（span）：由 $\alpha_1,\dots,\alpha_s$ 生成的最小子空间 |
+| $\mathrm{Im}\thinspace T,\ker T$ | 像（image）、核（kernel）：线性变换 $T$ 的值域与零空间 |
+| $\mathrm{cond}_p(A)$ | $p$-条件数（condition number） |
+| $\mathrm{sgn}(x)$ | 符号函数（sign） |
+| $\mathrm{Re}\thinspace\lambda$ | 实部（real part）：复数 $\lambda$ 的实部 |
+| $\mathrm{vec}(A)$ | 按列拉直（vectorization）：把矩阵按列拼成的长向量 |
+| $\lVert x\rVert_p$ | 向量的 $p$-范数 |
+| $\oplus$ | 直和 |
+| $\otimes$ | 克罗内克积（Kronecker product） |
+| $\perp$ | 正交补 |
+| $\sim$ | 相似 |
+| $\mid$ | 多项式整除 |
+| $E_{ij}$ | 矩阵单位（第 $i$ 行第 $j$ 列为 1，其余为 0） |
+| $e_i$ | 第 $i$ 个标准单位向量 |
 
 ---
 
