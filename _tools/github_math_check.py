@@ -315,6 +315,104 @@ def scan_display_blocks(lines):
     return issues
 
 
+BLOCK_CONFLICT_RULES = [
+    ("blank", re.compile(r"^[ \t]*$"),
+     "公式块内部不能有空行，GitHub 会把 $$ 块拆成两段，整块公式变成原文"),
+    ("fence", re.compile(r"^ {0,3}(?:`{3,}|~{3,})"),
+     "公式行以代码围栏开头会截断 $$ 公式块，整块公式变原文"),
+    ("setext-eq", re.compile(r"^ {0,3}=+[ \t]*$"),
+     "公式块里单独一行的 = 会被 Markdown 当成标题下划线，整块公式变原文（把 = 接到上一行或下一行）"),
+    ("rule", re.compile(r"^ {0,3}-+[ \t]*$"),
+     "公式块里单独一行的 - / *** / ___ 会被 Markdown 当成标题下划线或分隔线，整块公式变原文"),
+    ("rule", re.compile(r"^ {0,3}(?:\*[ \t]*){3,}$|^ {0,3}(?:_[ \t]*){3,}$"),
+     "公式块里单独一行的 - / *** / ___ 会被 Markdown 当成标题下划线或分隔线，整块公式变原文"),
+    ("heading", re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)"),
+     "公式行以 # 开头会被当成 Markdown 标题，整块公式变原文"),
+    ("quote", re.compile(r"^ {0,3}>"),
+     "公式行以 > 开头会被当成 Markdown 引用块，整块公式变原文"),
+    ("list", re.compile(r"^ {0,3}[-+*][ \t]+\S"),
+     "公式行以列表标记开头会被当成 Markdown 列表，整块公式变原文"),
+    ("list", re.compile(r"^ {0,3}1[.)][ \t]+\S"),
+     "公式行以列表标记开头会被当成 Markdown 列表，整块公式变原文"),
+    ("html", re.compile(
+        r"^ {0,3}(?:<!--|<\?|<!\[CDATA\[|<![A-Za-z]|</?(?:address|article|aside|base|basefont|blockquote|body|"
+        r"caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|"
+        r"frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|"
+        r"optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)"
+        r"(?=[ \t/>]|$))", re.I),
+     "公式行以 HTML 块开头会截断 $$ 公式块，整块公式变原文"),
+]
+
+BLOCK_CONFLICT_MESSAGES = {}
+for _kind, _rx, _msg in BLOCK_CONFLICT_RULES:
+    BLOCK_CONFLICT_MESSAGES.setdefault(_kind, _msg)
+
+
+def block_conflict_kind(line):
+    for kind, rx, _msg in BLOCK_CONFLICT_RULES:
+        if rx.search(line):
+            return kind
+    return None
+
+
+def scan_display_conflicts(lines):
+    """$$ 块内部出现空行、单独 = 行、标题/引用/列表/围栏等 Markdown 块语法时，整块公式会变原文。"""
+    out = []
+    fence = None
+    i, n = 0, len(lines)
+    while i < n:
+        m = FENCE_RE.match(lines[i])
+        if fence is None and m:
+            fence = m.group(1)
+            i += 1
+            continue
+        if fence is not None:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+                fence = None
+            i += 1
+            continue
+        if lines[i].strip() == "$$":
+            j = i + 1
+            while j < n and lines[j].strip() != "$$":
+                kind = block_conflict_kind(lines[j])
+                if kind:
+                    out.append({"line": j, "kind": kind})
+                j += 1
+            if j >= n:
+                break
+            i = j + 1
+            continue
+        i += 1
+    return out
+
+
+def fix_display_conflicts(lines):
+    """就地修正两类安全项：删块内空行、把单独的 = 并到相邻公式行。返回修正数量。"""
+    conflicts = scan_display_conflicts(lines)
+    fixed = 0
+    for it in sorted(conflicts, key=lambda x: x["line"], reverse=True):
+        ln = it["line"]
+        if ln >= len(lines):
+            continue
+        if it["kind"] == "blank":
+            del lines[ln]
+            fixed += 1
+            continue
+        if it["kind"] == "setext-eq":
+            mark = lines[ln].strip()
+            prev = lines[ln - 1] if ln > 0 else ""
+            nxt = lines[ln + 1] if ln + 1 < len(lines) else ""
+            if prev.strip() and prev.strip() != "$$":
+                lines[ln - 1] = prev + mark
+                del lines[ln]
+                fixed += 1
+            elif nxt.strip() and nxt.strip() != "$$":
+                lines[ln] = mark + nxt
+                del lines[ln + 1]
+                fixed += 1
+    return fixed
+
+
 def space_out_blocks(lines):
     """给每个 $$ 块前后各补一个空行（已有则跳过，代码块内的不动）。"""
     out, i, n, added = [], 0, len(lines), 0
@@ -976,12 +1074,13 @@ def process(path, do_fix, do_verify, token, ignores=()):
     html_blk = scan_block_html(lines)
     num_break = scan_numbered_break(lines)
     norms = scan_norm_bars(lines)
+    block_conf = scan_display_conflicts(lines)
 
     print("\n%s" % path)
     if unclosed:
         print("  [警告] 第 %s 行的 <details> 没有闭合，它后面的内容都会被折叠进去"
               % "、".join(str(x + 1) for x in unclosed))
-    if not found and not dd and not db and not tex and not inner and not para_em and not html_blk and not num_break and not norms and not unclosed:
+    if not found and not dd and not db and not tex and not inner and not para_em and not html_blk and not num_break and not norms and not unclosed and not block_conf:
         print("  [OK] 没发现风险写法")
         return 0
 
@@ -1048,6 +1147,11 @@ def process(path, do_fix, do_verify, token, ignores=()):
         print("      源码  $$ … $$（%d 行内容）" % (it["end"] - it["start"] - 1))
         print("      问题  公式块%s缺空行，会被并入段落，GitHub 显示成原文" % "、".join(why))
 
+    for it in block_conf:
+        print("  %s:%d" % (path, it["line"] + 1))
+        print("      源码  %s" % (lines[it["line"]].strip() or "（空行）"))
+        print("      问题  %s" % BLOCK_CONFLICT_MESSAGES[it["kind"]])
+
     for it in dd:
         print("  %s:%d" % (path, it["start"] + 1))
         print("      源码  %s" % lines[it["start"]].strip())
@@ -1084,6 +1188,7 @@ def process(path, do_fix, do_verify, token, ignores=()):
             new_lines = fix_norm_bars("\n".join(new_lines)).split("\n")
         if db:
             new_lines, _ = space_out_blocks(new_lines)
+        fix_display_conflicts(new_lines)
         new_text = "\n".join(new_lines)
         if new_text != text:
             shutil.copyfile(path, path + ".bak")
