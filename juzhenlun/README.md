@@ -88,7 +88,7 @@
 1. **Jordan 标准形与 $P^{-1}AP=J$**（两卷各 2 次）：求特征值 → 几何重数定块数 → 广义特征向量补 $P$。
 2. **Gerschgorin 圆盘与隔离**（两卷各 1 次）：写圆盘 → 取 $D=\mathrm{diag}(d_i)$ 作 $DAD^{-1}$ → 调到两两不交。
 3. **满秩分解 + $A^+$ + 解方程**（两卷各 1 次）：行最简形取 $F,G$ → 套公式 → 判相容 → 写极小范数解或最小二乘解。
-4. **QR 分解**（Givens 或施密特）：按 2.1.2 / 2.5.2 的固定流程。
+4. **QR 分解**（Givens 或施密特）：按 2.5.3 / 2.5.2 的固定流程。
 5. **范数填空**： $\lVert A\rVert_1$、 $\lVert A\rVert_\infty$、 $\lVert A\rVert_{m1}$、 $\lVert Ax\rVert_2$。
 6. **$A^k$ 收敛与矩阵级数**： $\lVert A\rVert\lt1$ 或 $\rho(A)\lt1$； $A+A^2+\cdots=A(E-A)^{-1}$。
 7. **矩阵求导**： $f=x^TAx$ 的 $\frac{df}{dx}=(A+A^T)x$、Hessian、 $\frac{dF}{dM}$。
