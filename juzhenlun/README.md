@@ -37,6 +37,7 @@
 | $\mathrm{Re}\thinspace\lambda$ | 实部（real part）：复数 $\lambda$ 的实部 |
 | $\mathrm{vec}(A)$ | 按列拉直（vectorization）：把矩阵按列拼成的长向量 |
 | $\lVert x\rVert_p$ | 向量的 $p$-范数 |
+| $\sigma_i$ | 奇异值，按降序编号；非零的 $r$ 个记为 $\sigma_1,\dots,\sigma_r$，方阵用 $\sigma_1$、 $\sigma_n$ 记最大、最小 |
 | $\oplus$ | 直和 |
 | $\otimes$ | 克罗内克积（Kronecker product） |
 | $\perp$ | 正交补 |
@@ -177,7 +178,7 @@ $$
 $$
 \lVert A\rVert_1=\max_j\sum_i|a_{ij}|,\qquad
 \lVert A\rVert_\infty=\max_i\sum_j|a_{ij}|,\qquad
-\lVert A\rVert_2=\sigma_{\max}(A).
+\lVert A\rVert_2=\sigma_1.
 $$
 
 $$
