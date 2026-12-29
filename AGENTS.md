@@ -121,6 +121,15 @@ $$
 **规则 4**：行内公式里不能出现 `\begin{...}`（`pmatrix`、`bmatrix`、`cases`、`aligned`）。
 矩阵、分段函数一律放进 `$$` 块。
 
+**规则 4 的补充：行内算子的上下限要放正下方**。`\max`、`\min`、`\sum`、`\prod`、`\lim`、`\sup`、`\inf`、`\arg\min`、`\arg\max`、`\bigcup`、`\bigcap` 在行内公式（text style）里默认把上下限排在右侧；紧跟在算子名后写 `\limits` 才会叠到正下方：
+
+```markdown
+正例：$\max\limits_{1\le i\le n}|x_i|$、 $\sum\limits_{i=1}^n a_i$、 $\lim\limits_{m\to\infty}S_m$、 $\arg\min\limits_{\lambda>0}f(x_k+\lambda d_k)$
+反例：$\max_{1\le i\le n}|x_i|$、 $\sum_{i=1}^n a_i$（行内上下限排在右侧）
+```
+
+`$$…$$` 块级公式默认就放正下方，不用写 `\limits`。
+
 **规则 5**：`_` 不要紧跟在标点（`}`、`|`、`)`）后面。
 这种 `_` 会被 Markdown 当成强调符，与后面另一个 `_` 配成 `<em>`，整条公式变原文。
 
@@ -230,8 +239,9 @@ GitHub 会把 `\\` 还原成单个 `\`，矩阵因此被压成一行，而且 `\
 7. `python _tools/github_math_check.py "<目录>/*.md"` 是否全部通过？
 8. `$$` 块内部是否全是纯数学行（无空行、无独占一行的 `=`/`-`、无行首 `#`/`>`/列表/围栏）？
 9. 正文与引用块里的换行是否都在行尾用了 `<br>`，引用块内没有单独一行 `>`（要间隔就拆成两个 `>` 块），没有指望裸换行？
+10. 行内公式里的 `\max`、`\min`、`\sum`、`\prod`、`\lim`、`\arg\min`、`\arg\max`、`\bigcup`、`\bigcap` 等带上下限时，是否都在算子后加了 `\limits`（放正下方；块级公式不用）？
 
-九条全过，再推 GitHub。
+十条全过，再推 GitHub。
 
 ---
 
